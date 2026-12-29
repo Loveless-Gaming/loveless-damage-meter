@@ -1,0 +1,23 @@
+{
+  "id": "loveless-damage-meter",
+  "name": "Loveless Damage Meter",
+  "version": "1.0.0",
+  "description": "A compact, movable damage meter. Damage dealt per player and summon with DPS, crits, top hit, kills and damage types; damage taken by type; real healing; per-ability breakdown for the fight and the session; the main target's weaknesses; peak DPS, time in combat and the last fights. Drag it while Kiln's cursor is up; anchor, offsets, scale, width, opacity, font size, colours and sections are in Kiln's Settings. Keys in Kiln > Keys (default Ctrl+F8 show/hide, F8 next page).",
+  "authors": ["Loveless Gaming"],
+  "license": "GPL-3.0-or-later",
+  "apiVersion": "0.2.63",
+  "side": "client",
+  "clients": "none",
+  "entryAssembly": "LovelessDamageMeter.dll",
+  "entryType": "LovelessDamageMeter.LovelessDamageMeterMod",
+  "icon": "mod-icon.png",
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-15",
+      "notes": [
+        "First release: damage dealt, taken and healing, abilities, target weaknesses, history, movable panel, Kiln settings and keys."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The mod itself under Kiln.TestKit: Kiln's real loader, Kiln.Combat with the kit's fake hits, Kiln.Chat's commands,
+       no game. Runs against Kiln 0.2.0-dev.33.7 (the package version must match the runtime the mod targets).
+         dotnet test tests/LovelessDamageMeter.KilnTests -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <KilnVersion>0.2.0-dev.33.7</KilnVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Kiln.TestKit" Version="$(KilnVersion)" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit.v3" Version="3.1.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../LovelessDamageMeter.csproj" />
+  </ItemGroup>
+</Project>

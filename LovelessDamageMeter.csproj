@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Loveless Damage Meter, a Kiln client mod for Enshrouded.
+       Built against the Kiln installed in the game folder (kiln/host), which is MIT. The Kiln MDK (Kiln.Sdk) is not
+       installed here, so this is a plain SDK project that sets what Kiln.Sdk's Sdk.props sets (net10.0, dynamic loading,
+       no runtimeconfig/deps) and references the host assemblies without copying them (Kiln loads them from kiln/host).
+         dotnet build -c Release            (needs the game folder: -p:KilnHost=<game>\kiln\host to override)
+         pwsh ./pack.ps1                     (build, test, zip in the mod-folder layout for kilnctl library import) -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <IsPackable>false</IsPackable>
+    <DebugType>portable</DebugType>
+    <AssemblyName>LovelessDamageMeter</AssemblyName>
+    <RootNamespace>LovelessDamageMeter</RootNamespace>
+    <Version>1.0.0</Version>
+    <Authors>Loveless Gaming</Authors>
+    <Description>A compact, movable damage meter: damage dealt, taken, healing, abilities, target weaknesses, fight history.</Description>
+    <!-- KILNX033: the game-look UI options (ClassicLook, Backdrop, Range units) are marked experimental by Kiln -->
+    <NoWarn>$(NoWarn);KILNX033</NoWarn>
+    <KilnHost Condition="'$(KilnHost)' == ''">$(MSBuildProgramFiles32)\Steam\steamapps\common\Enshrouded\kiln\host</KilnHost>
+    <!-- Keep local folder names out of the DLL/PDB. -->
+    <PathMap>$(MSBuildProjectDirectory)=./loveless-damage-meter</PathMap>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="tests/**" />
+    <None Remove="tests/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Kiln.Api" HintPath="$(KilnHost)\Kiln.Api.dll" Private="false" />
+    <Reference Include="Kiln.Ui" HintPath="$(KilnHost)\Kiln.Ui.dll" Private="false" />
+    <Reference Include="Kiln.Combat" HintPath="$(KilnHost)\Kiln.Combat.dll" Private="false" />
+    <Reference Include="Kiln.Client" HintPath="$(KilnHost)\Kiln.Client.dll" Private="false" />
+    <Reference Include="Kiln.Chat" HintPath="$(KilnHost)\Kiln.Chat.dll" Private="false" />
+    <Reference Include="Kiln.Players" HintPath="$(KilnHost)\Kiln.Players.dll" Private="false" />
+    <Reference Include="Kiln.Creatures" HintPath="$(KilnHost)\Kiln.Creatures.dll" Private="false" />
+    <Reference Include="Kiln.Items" HintPath="$(KilnHost)\Kiln.Items.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="kiln.mod.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="mod-icon.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('mod-icon.png')" />
+  </ItemGroup>
+</Project>
