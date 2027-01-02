@@ -8,5 +8,7 @@ src/Core/ViewBuilder.cs text eol=crlf
 src/Mod/CombatFeed.cs text eol=crlf
 src/Mod/LovelessDamageMeterMod.cs text eol=crlf
 tests/LovelessDamageMeter.Tests/CoreTests.cs text eol=crlf
+# kiln.mod.json goes into the zip as is, so it is pinned too: CRLF.
+kiln.mod.json text eol=crlf
 *.png binary
 *.gif binary
