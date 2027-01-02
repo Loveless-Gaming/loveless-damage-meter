@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Loveless Gaming
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds Loveless Damage Meter, runs the core and Kiln.TestKit tests, and zips the mod in Kiln's folder layout:
-#   dist\loveless-damage-meter-<version>.zip  ->  loveless-damage-meter\{kiln.mod.json, LovelessDamageMeter.dll, .pdb, mod-icon.png, README.md, LICENSE}
+#   dist\loveless-damage-meter-<version>.zip  ->  loveless-damage-meter\{kiln.mod.json, LovelessDamageMeter.dll, mod-icon.png, README.md, LICENSE}
 # Import it with:  kilnctl library import dist\loveless-damage-meter-<version>.zip
 # Optional: -KilnHost <game>\kiln\host (default: found in the usual Steam folders)
 #           -KilnFeed <folder with Kiln's .nupkg release assets> (copied into .kiln-packages for the Kiln.TestKit tests)

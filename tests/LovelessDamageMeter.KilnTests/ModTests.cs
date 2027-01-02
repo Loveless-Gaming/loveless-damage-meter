@@ -300,7 +300,9 @@ public sealed class ModTests
         var mod = Load(kiln);
         kiln.Step();
         var wolf = kiln.Entities.Create();
-        kiln.UiDamageNumbers.Frame(Number(1, target: wolf, attacker: new EntityId(41), change: -40, DamageType.Fire));
+        kiln.UiDamageNumbers.Frame(
+            Number(1, target: wolf, attacker: new EntityId(41), change: -40, DamageType.Fire),
+            Number(2, target: wolf, attacker: EntityId.None, change: -30, DamageType.Cut));   // no attacker: not "you"
         kiln.Step(2);
         Assert.Equal(0, Export(kiln, mod).RootElement.GetProperty("sources").GetArrayLength());
         AssertNoWarnings(kiln, mod);
@@ -349,6 +351,27 @@ public sealed class ModTests
         kiln.StepUntil(() => MainTarget(mod).Entity == wolf.Value, 60);
         Assert.Equal(0, MainTarget(mod).Observed);
         AssertNoWarnings(kiln, mod);
+    }
+
+    [Fact]
+    public void A_damage_calculation_that_cannot_be_read_is_said_once_and_nothing_breaks()
+    {
+        using var kiln = NewHost();
+        var mod = Load(kiln);
+        kiln.Step();
+        var ada = kiln.Players.Join("Ada");
+        kiln.Step();
+        CalcUnreadable(mod);   // a hit at address 0: reading it throws inside OnCalc, as on the game's worker thread
+        CalcUnreadable(mod);
+        kiln.Step(2);
+        const string said = "a damage calculation could not be read (guarded, said once): NullReferenceException";
+        Assert.Equal(1, kiln.LogsOf(mod).Count(l => l.Level == LogLevel.Warn && l.Text.Contains(said, StringComparison.Ordinal)));
+        var wolf = kiln.Entities.Create();
+        kiln.Combat.SetHealth(wolf, 1000, 1000);
+        kiln.Combat.Hit(wolf, 40, ada.Entity);
+        kiln.Step(3);
+        Assert.Equal(40, Export(kiln, mod).RootElement.GetProperty("sources")[0].GetProperty("damage").GetInt64());
+        AssertNoWarnings(kiln, mod, said);
     }
 
     // ---- a new world: entity ids start over, so the old world's names go (the session stays) ----
@@ -415,11 +438,12 @@ public sealed class ModTests
     // ability names are off. Any other Warn or Error line of the mod is a guarded failure.
     private static readonly string[] ExpectedWarnings = ["combat.damage_calc is off on this build"];
 
-    private static void AssertNoWarnings(KilnHarness kiln, ModHandle mod)
+    private static void AssertNoWarnings(KilnHarness kiln, ModHandle mod, params string[] alsoExpected)
     {
         // LogLevel: Error 1, Warn 2, Info 3
+        var expected = ExpectedWarnings.Concat(alsoExpected).ToArray();
         var bad = kiln.LogsOf(mod)
-            .Where(l => l.Level <= LogLevel.Warn && !ExpectedWarnings.Any(e => l.Text.Contains(e, StringComparison.Ordinal)))
+            .Where(l => l.Level <= LogLevel.Warn && !expected.Any(e => l.Text.Contains(e, StringComparison.Ordinal)))
             .ToList();
         Assert.True(bad.Count == 0, "the mod logged a warning or error:\n" + string.Join("\n", bad) + "\n\n" + kiln.DumpLogs());
     }
@@ -545,6 +569,18 @@ public sealed class ModTests
         var p = (nint)(&hit);
         ref var calc = ref Unsafe.As<nint, DamageCalculation>(ref p);
         handler(ref calc);
+    }
+
+    /// <summary>OnCalc handed a DamageCalculation whose hit is at address 0: any read of it throws.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void CalcUnreadable(ModHandle mod)
+    {
+        var feed = Field(mod.Instance!, "_feed");
+        var m = feed.GetType().GetMethod("OnCalc", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new MissingMethodException("CombatFeed.OnCalc");
+        var handler = (DamageCalculationHandler)Delegate.CreateDelegate(typeof(DamageCalculationHandler), feed, m);
+        nint zero = 0;
+        handler(ref Unsafe.As<nint, DamageCalculation>(ref zero));
     }
 
     private readonly record struct Target(ulong Entity, int Observed, float Cut);
