@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.2 (2027-01-01)
+
+Not yet tested in game.
+
+- Joining someone else's world now forgets the old world's player and creature names too, so your own row says
+  "You" and not a name an old world gave that entity id. 1.0.1 said it did this, but it only did it when you hosted a
+  new world. The running fight is cleared at the same time; the session stays.
+- If the damage-calculation hook (ability names, the Target page's observed weaknesses) ever fails, the log now says
+  so once. Before, it failed silently.
+- Tests: they now fail on any warning the mod logs, not only on errors (every guarded failure logs a warning). New
+  tests cover real healing, the damage-calculation handler (fed a hit in Kiln's native layout), a joined client's
+  floating numbers, and a new hosted or joined world. 50 core + 17 Kiln tests. Kiln.TestKit has no fake of the game
+  UI, so the panel and keys are still tested in the game only.
+- `pack.ps1` runs the tests against the Release build, with the same version, and refuses to pack if the DLL the
+  tests loaded is not the one going into the zip (before, the tests ran against a Debug build).
+- The build asks Git nothing: the DLL's version string is plain `1.0.2`, and the debug file no longer carries the Git
+  commit, whose id the DLL referenced. The same source now builds the same DLL.
+- A test runs `/ldm` as a guest (refused: reset, hide, export) and as a player whose group may kick and ban (runs).
+
 ## 1.0.1 (2026-12-31)
 
 - The `/ldm` chat command needs admin rights now (by Kiln's rule: the console, or a player whose group may kick and

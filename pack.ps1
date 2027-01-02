@@ -32,14 +32,20 @@ $version = $manifest.version
 
 dotnet build (Join-Path $root "LovelessDamageMeter.csproj") -c Release -nologo -v q "-p:KilnHost=$KilnHost" "-p:Version=$version"
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
+$out = Join-Path $root "bin\Release\net10.0"
+$dll = Join-Path $out "LovelessDamageMeter.dll"
+$built = (Get-FileHash $dll -Algorithm SHA256).Hash
 if (-not $SkipTests) {
+    # The tests run against the Release build, with the same properties, so the DLL they load is the one that gets zipped.
     foreach ($proj in "LovelessDamageMeter.Tests", "LovelessDamageMeter.KilnTests") {
-        dotnet test (Join-Path $root "tests\$proj\$proj.csproj") -nologo -v q "-p:KilnHost=$KilnHost"
+        dotnet test (Join-Path $root "tests\$proj\$proj.csproj") -c Release -nologo -v q "-p:KilnHost=$KilnHost" "-p:Version=$version"
         if ($LASTEXITCODE -ne 0) { throw "tests failed: $proj" }
     }
+    $tested = Join-Path $root "tests\LovelessDamageMeter.KilnTests\bin\Release\net10.0\LovelessDamageMeter.dll"
+    if ((Get-FileHash $dll -Algorithm SHA256).Hash -ne $built) { throw "the test run rebuilt $dll differently: not packing" }
+    if ((Get-FileHash $tested -Algorithm SHA256).Hash -ne $built) { throw "the Kiln tests loaded a different DLL than the one to be zipped: not packing" }
 }
 
-$out = Join-Path $root "bin\Release\net10.0"
 $dist = Join-Path $root "dist"
 $stage = Join-Path $dist $id
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }   # dist\ is build output, rebuilt each pack

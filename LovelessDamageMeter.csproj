@@ -17,7 +17,7 @@
     <DebugType>portable</DebugType>
     <AssemblyName>LovelessDamageMeter</AssemblyName>
     <RootNamespace>LovelessDamageMeter</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.0.2</Version>
     <Authors>Loveless Gaming</Authors>
     <Description>A compact, movable damage meter: damage dealt, taken, healing, abilities, target weaknesses, fight history.</Description>
     <!-- KILNX033: the game-look UI options (ClassicLook, Backdrop, Range units) are marked experimental by Kiln -->
@@ -26,6 +26,11 @@
     <!-- Keep local folder names out of the DLL/PDB. -->
     <PathMap>$(MSBuildProjectDirectory)=./loveless-damage-meter</PathMap>
     <Deterministic>true</Deterministic>
+    <!-- No Git lookups: the SDK put the private Hub commit into the version string and, through Source Link, into the
+         PDB, whose id is stamped into the DLL, so the DLL changed on every Hub commit. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
   </PropertyGroup>
 
   <ItemGroup>

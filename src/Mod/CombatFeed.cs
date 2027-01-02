@@ -23,6 +23,7 @@ internal sealed class CombatFeed
     private EventSubscription? _heal;
     private IDisposable? _calc;
     private bool _calcTried;
+    private volatile string? _calcError;   // the first failure on the worker thread, said once on the tick thread
     private readonly List<EntityId> _healWatched = new();
     private bool _wantHealing = true;
     private ulong _step;
@@ -90,7 +91,7 @@ internal sealed class CombatFeed
             var now = _clock.Now;
             _model.Tick(now);
 
-            var session = SafeServerSession();
+            var session = ServerWorld();
             if (session != _serverSession)
             {
                 // a new hosted world: entity ids start over, so the running fight and per-entity caches go
@@ -103,6 +104,8 @@ internal sealed class CombatFeed
             }
 
             if (!_calcTried) TryRegisterCalc();
+            if (_calcError is { } calcError)
+                Once("calc-handler", $"a damage calculation could not be read (guarded, said once): {calcError}");
             if (_step % 30 == 0) UpdateHealSubscription();
             if (_step % 20 == 0) ReadMainTarget(now);
         }
@@ -112,11 +115,13 @@ internal sealed class CombatFeed
         }
     }
 
-    private static uint SafeServerSession()
+    /// <summary>Which server world this game hosts: <c>Client.ServerWorldSession</c> counts hosted games. A test sets its
+    /// own, as Kiln.TestKit has no fake of kiln.client.</summary>
+    internal Func<uint> ServerWorld = static () =>
     {
         try { return Client.Available ? Client.ServerWorldSession : 0; }
         catch { return 0; }
-    }
+    };
 
     private void OnDamaged(EntityDamagedEvent e)
     {
@@ -196,15 +201,29 @@ internal sealed class CombatFeed
         try
         {
             if (!h.IsPlayerAttacker || h.IsHealing) return;
+            Capture(h.ImpactId, h.Target, h.Weapon, h.Ammunition, h.PreTarget, h.Susceptible);
+        }
+        catch (Exception e)
+        {
+            // a worker thread: never throw back into the game's hit conclusion; the tick says it once
+            _calcError ??= $"{e.GetType().Name}: {e.Message}";
+        }
+    }
+
+    /// <summary>What <see cref="OnCalc"/> keeps of a player's hit: the item and, per type the hit carried, what the
+    /// target did to it (susceptible / pre-target). Split out so a test can feed it: Kiln.TestKit has no fake of the
+    /// damage computation, so the game is the only caller of OnCalc.</summary>
+    internal void Capture(uint impact, EntityId target, ItemId weapon, ItemId ammunition, in DamageVector pre, in DamageVector sus)
+    {
+        try
+        {
             var entry = new HitStash.Entry
             {
-                Impact = h.ImpactId,
-                Target = h.Target.Value,
-                Weapon = h.Weapon.Value,
-                Item = h.Ammunition.Value != 0 ? h.Ammunition.Value : h.Weapon.Value,
+                Impact = impact,
+                Target = target.Value,
+                Weapon = weapon.Value,
+                Item = ammunition.Value != 0 ? ammunition.Value : weapon.Value,
             };
-            var pre = h.PreTarget;
-            var sus = h.Susceptible;
             for (var i = 0; i < DmgTypes.Elemental; i++)
             {
                 var kt = KilnType(i);
@@ -217,9 +236,9 @@ internal sealed class CombatFeed
             }
             _stash.Put(entry);
         }
-        catch
+        catch (Exception e)
         {
-            // a worker thread: never throw back into the game's hit conclusion
+            _calcError ??= $"{e.GetType().Name}: {e.Message}";
         }
     }
 

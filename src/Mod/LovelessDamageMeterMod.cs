@@ -99,6 +99,7 @@ public sealed class LovelessDamageMeterMod : Mod
     {
         try
         {
+            _remote?.CheckWorld();
             var hosting = SafeHosting();
             if (!hosting)
             {

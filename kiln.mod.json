@@ -1,7 +1,7 @@
 {
   "id": "loveless-damage-meter",
   "name": "Loveless Damage Meter",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A compact, movable damage meter. Damage dealt per player and summon with DPS, crits, top hit, kills and damage types; damage taken by type; real healing; per-ability breakdown for the fight and the session; the main target's weaknesses; peak DPS, time in combat and the last fights. Drag it while Kiln's cursor is up; anchor, offsets, scale, width, opacity, font size, colours and sections are in Kiln's Settings. Keys in Kiln > Keys (default Ctrl+F8 show/hide, F8 next page).",
   "authors": ["Loveless Gaming"],
   "license": "GPL-3.0-or-later",
@@ -12,6 +12,15 @@
   "entryType": "LovelessDamageMeter.LovelessDamageMeterMod",
   "icon": "mod-icon.png",
   "changelog": [
+    {
+      "version": "1.0.2",
+      "date": "2027-01-01",
+      "notes": [
+        "Joining someone else's world now forgets the old world's names too, so your row says You (1.0.1 did this only when you hosted a new world). The running fight is cleared then; the session stays.",
+        "If the damage-calculation hook (ability names, the Target page's observed weaknesses) ever fails, the log now says so once; before it failed silently.",
+        "The tests now fail on any warning the mod logs, and cover healing, the damage-calculation handler, a joined client's floating numbers, a new world and the /ldm admin rule. The panel and keys are still tested in the game only. Not yet tested in game."
+      ]
+    },
     {
       "version": "1.0.1",
       "date": "2026-12-31",

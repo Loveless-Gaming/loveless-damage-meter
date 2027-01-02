@@ -16,6 +16,7 @@ internal sealed class RemoteFeed
     private readonly Logger _log;
     private IDisposable? _sub;
     private bool _failed;
+    private uint _clientWorld;   // the last client world seen (UI thread); 0: none seen yet
 
     public RemoteFeed(MeterModel model, MeterClock clock, Logger log)
     {
@@ -25,6 +26,34 @@ internal sealed class RemoteFeed
     }
 
     public bool Active => _sub != null;
+
+    /// <summary>This client's player while it is joined to a world hosted elsewhere; <c>EntityId.None</c> while
+    /// hosting, in the menu or loading. Reads <c>Client</c> in the game; a test sets its own, as Kiln.TestKit has no fake
+    /// of kiln.client.</summary>
+    internal Func<EntityId> JoinedAs = static () =>
+        Client.Available && Client.IsRemote ? Client.LocalPlayer : EntityId.None;
+
+    /// <summary>Which client world this game is in: <c>Client.ClientWorldSession</c> counts every hosted or joined game,
+    /// 0 in the menu. A test sets its own, as Kiln.TestKit has no fake of kiln.client.</summary>
+    internal Func<uint> ClientWorld = static () =>
+    {
+        try { return Client.Available ? Client.ClientWorldSession : 0; }
+        catch { return 0; }
+    };
+
+    /// <summary>UI thread, every frame and before every floating number: on a new hosted or joined world, entity ids start
+    /// over, so the running fight and the names go (the session stays). The hosted case is also caught on the server
+    /// tick (CombatFeed); joining someone else's world is only seen here, since no server world runs then.</summary>
+    public void CheckWorld()
+    {
+        var world = ClientWorld();
+        if (world == 0 || world == _clientWorld) return;
+        var first = _clientWorld == 0;
+        _clientWorld = world;
+        if (first) return;   // the first world this mod sees: nothing from an earlier one to forget
+        _model.ResetFight();
+        _model.ForgetWorldNames();
+    }
 
     public void Start()
     {
@@ -55,10 +84,10 @@ internal sealed class RemoteFeed
         if (_failed) return;
         try
         {
-            if (!Client.Available || !Client.IsRemote) return;  // hosting: CombatFeed has the real events
+            CheckWorld();
+            var me = JoinedAs();
+            if (me.IsNone) return;  // hosting: CombatFeed has the real events
             if (ev.IsResourceChange || ev.IsHealing || ev.IsImmune || ev.Amount == 0) return;
-            var me = Client.LocalPlayer;
-            if (me.IsNone) return;
             var amount = (int)Math.Min(ev.Amount, int.MaxValue);
             var now = _clock.Now;
             if (ev.Target == me)
