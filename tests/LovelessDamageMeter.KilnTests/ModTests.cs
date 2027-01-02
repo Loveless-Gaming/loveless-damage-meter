@@ -187,6 +187,71 @@ public sealed class ModTests
         AssertNoWarnings(kiln, mod);
     }
 
+    // D-6: Kiln.TestKit's heals all have the cause Kiln, so the regeneration filter gets the event the game would send:
+    // the same heal on the same player, once as natural regeneration (left out) and once as a potion (counted)
+    [Fact]
+    public void Natural_regeneration_is_not_counted_as_healing_but_a_potion_is()
+    {
+        using var kiln = NewHost();
+        var mod = Load(kiln);
+        kiln.Step();
+        var ada = kiln.Players.Join("Ada");
+        kiln.Step();
+        kiln.Combat.SetHealth(ada.Entity, 100, 200);
+        kiln.Step();
+
+        OnHeal(mod, HealEvent(ada.Entity, 40, 100, 200, "Regeneration"));
+        kiln.Step();
+        Assert.Equal(0, Export(kiln, mod).RootElement.GetProperty("healing").GetArrayLength());
+
+        OnHeal(mod, HealEvent(ada.Entity, 40, 100, 200, "Attribute"));
+        kiln.Step();
+        var healing = Export(kiln, mod).RootElement.GetProperty("healing");
+        Assert.Equal(1, healing.GetArrayLength());
+        Assert.Equal("Ada", healing[0].GetProperty("player").GetString());
+        Assert.Equal(40, healing[0].GetProperty("effective").GetInt64());
+        Assert.Equal(1, healing[0].GetProperty("heals").GetInt64());
+        AssertNoWarnings(kiln, mod);
+    }
+
+    // D-11: two saves in the same second used to share a name, so the second overwrote the first
+    [Fact]
+    public void Two_exports_in_the_same_second_are_both_kept()
+    {
+        using var kiln = NewHost();
+        var mod = Load(kiln);
+        kiln.Step();
+        ExportClock(mod, new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero));
+        var first = ExportPath(kiln);
+        var second = ExportPath(kiln);
+        try
+        {
+            Assert.NotEqual(first, second);
+            Assert.True(File.Exists(first) && File.Exists(second));
+            Assert.Equal("session-2027-01-01_12-00-00.json", Path.GetFileName(first));
+            Assert.Equal("session-2027-01-01_12-00-00-2.json", Path.GetFileName(second));
+        }
+        finally { File.Delete(first); File.Delete(second); }
+        AssertNoWarnings(kiln, mod);
+    }
+
+    // D-11: a frame the panel can't draw used to vanish without a word. Kiln.TestKit has no fake of kiln.ui (UiDraw and
+    // HudPanel only exist over the game's UI), so the panel's failure path is fed directly: said once, then quiet
+    [Fact]
+    public void A_panel_frame_that_cannot_be_drawn_is_said_once()
+    {
+        var said = new List<string>();
+        var panelType = typeof(LovelessDamageMeterMod).Assembly.GetType("LovelessDamageMeter.Panel")
+                        ?? throw new TypeLoadException("LovelessDamageMeter.Panel");
+        var panel = Activator.CreateInstance(panelType, [(Action<string>)said.Add])!;
+        var failed = panelType.GetMethod("DrawFailed", BindingFlags.Instance | BindingFlags.NonPublic)
+                     ?? throw new MissingMethodException("Panel.DrawFailed");
+        for (var i = 0; i < 5; i++) failed.Invoke(panel, [new InvalidOperationException("no font")]);
+        var line = Assert.Single(said);
+        Assert.Contains("could not be drawn", line);
+        Assert.Contains("InvalidOperationException: no font", line);
+    }
+
     [Fact]
     public void Healing_a_creature_is_not_counted()
     {
@@ -573,6 +638,27 @@ public sealed class ModTests
 
     /// <summary>OnCalc handed a DamageCalculation whose hit is at address 0: any read of it throws.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
+    // the heal event the game posts, built the way Kiln builds one, with the cause set by name
+    private static EntityHealEvent HealEvent(EntityId target, int amount, int before, int max, string cause)
+    {
+        var ctor = typeof(EntityHealEvent).GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, null,
+                       [typeof(EntityId), typeof(int), typeof(int), typeof(int), typeof(bool)], null)
+                   ?? throw new MissingMethodException("EntityHealEvent(EntityId, int, int, int, bool)");
+        var e = (EntityHealEvent)ctor.Invoke([target, amount, before, max, true]);
+        var f = typeof(EntityHealEvent).GetField("<Cause>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new MissingFieldException("EntityHealEvent.Cause");
+        f.SetValue(e, Enum.Parse<HealCause>(cause));
+        return e;
+    }
+
+    private static void OnHeal(ModHandle mod, EntityHealEvent e)
+    {
+        var feed = Field(mod.Instance!, "_feed");
+        var m = feed.GetType().GetMethod("OnHeal", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new MissingMethodException("CombatFeed.OnHeal");
+        m.Invoke(feed, [e]);
+    }
+
     private static void CalcUnreadable(ModHandle mod)
     {
         var feed = Field(mod.Instance!, "_feed");
@@ -599,6 +685,22 @@ public sealed class ModTests
         ?? throw new InvalidOperationException($"{o.GetType().Name}.{name} is null");
 
     // `ldm export` writes the session JSON to the mod's data folder and replies with its path
+    private static void ExportClock(ModHandle mod, DateTimeOffset when)
+    {
+        var f = mod.Instance!.GetType().GetField("ExportClock", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new MissingFieldException("LovelessDamageMeterMod.ExportClock");
+        f.SetValue(mod.Instance, (Func<DateTimeOffset>)(() => when));
+    }
+
+    private static string ExportPath(KilnHarness kiln)
+    {
+        var r = kiln.RunCommand("ldm export");
+        Assert.True(r.Error is null, $"{r.Error}\n{kiln.DumpLogs()}");
+        var path = r.Output.LastOrDefault(l => l.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
+        Assert.True(path != null && File.Exists(path), $"no export: {string.Join(" | ", r.Output)}\n{kiln.DumpLogs()}");
+        return path!;
+    }
+
     private static JsonDocument Export(KilnHarness kiln, ModHandle mod)
     {
         var r = kiln.RunCommand("ldm export");
@@ -606,7 +708,7 @@ public sealed class ModTests
         var path = r.Output.LastOrDefault(l => l.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
         Assert.True(path != null && File.Exists(path), $"no export: {string.Join(" | ", r.Output)}\n{kiln.DumpLogs()}");
         var doc = JsonDocument.Parse(File.ReadAllText(path!));
-        File.Delete(path!);   // two exports in one second would share a name
+        File.Delete(path!);   // keep the exports folder empty between tests
         return doc;
     }
 }

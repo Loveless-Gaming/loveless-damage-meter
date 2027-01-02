@@ -148,7 +148,7 @@ into `.kiln-packages`. The kit is a server loader, so the test manifest says sid
 - Made by [Loveless Gaming](https://lovelessgaming.com). Written from scratch on Kiln's MIT-licensed mod API; it shares
   no code with any other meter.
 - **AI disclosure:** the code was written with AI assistance (Claude by Anthropic) and directed by a human. It is tested
-  with 67 automated tests (50 on the meter's core, 17 under Kiln's own test kit). In game, version 1.0.0 loaded and
+  with 71 automated tests (50 on the meter's core, 21 under Kiln's own test kit). In game, version 1.0.0 loaded and
   put its panel in Kiln's HUD editor; no version has been tested in combat yet.
 - Not affiliated with or endorsed by Keen Games or the Kiln project. Enshrouded is a trademark of Keen Games.
 - Bugs: the [Loveless Gaming Discord](https://discord.gg/qcmgVa2Fx6) or the Nexus Posts tab.

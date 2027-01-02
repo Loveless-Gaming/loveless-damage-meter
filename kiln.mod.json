@@ -18,7 +18,8 @@
       "notes": [
         "Joining someone else's world now forgets the old world's names too, so your row says You (1.0.1 did this only when you hosted a new world). The running fight is cleared then; the session stays.",
         "If the damage-calculation hook (ability names, the Target page's observed weaknesses) ever fails, the log now says so once; before it failed silently.",
-        "The tests now fail on any warning the mod logs, and cover healing, the damage-calculation handler, a joined client's floating numbers, a new world and the /ldm admin rule. The panel and keys are still tested in the game only. Not yet tested in game."
+    "Two saves in the same second no longer overwrite each other (the second is named -2), and a panel frame that can't be drawn is said once in the log.",
+        "The tests now fail on any warning the mod logs, and cover healing (natural regeneration left out), the damage-calculation handler, a joined client's floating numbers, a new world, two saves in one second and the /ldm admin rule. The panel and keys are still tested in the game only. Not yet tested in game."
       ]
     },
     {

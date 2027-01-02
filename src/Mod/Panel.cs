@@ -34,6 +34,7 @@ internal sealed class Panel : IDisposable
     private volatile MeterView _view = MeterView.Empty;
     private volatile PanelStyle _style = new();
     private int _drawFaults;
+    private int _drawFaultSaid;            // 1 once a draw failure was logged (render thread; said once per panel)
     private bool _placePending;
     private readonly Action<string> _warn;
     // labels cut to fit their row, by (label, room in whole pixels): a label that overflows is cut once, not every frame
@@ -289,9 +290,9 @@ internal sealed class Panel : IDisposable
             }
             _drawFaults = 0;
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            if (++_drawFaults >= 3) _view = MeterView.Empty;
+            DrawFailed(e);
         }
     }
 
@@ -312,12 +313,21 @@ internal sealed class Panel : IDisposable
             ui.Space(w, h);
             _drawFaults = 0;
         }
-        catch (Exception)
+        catch (Exception e)
         {
             // Kiln closes a window after five throws in a row; stop one short and draw nothing this frame
-            if (++_drawFaults >= 3) _view = MeterView.Empty;
+            DrawFailed(e);
             ui.Space(10, 10);
         }
+    }
+
+    /// <summary>A frame that could not be drawn: said once in the log (the first one; later ones would repeat every
+    /// frame), and after three in a row the panel shows nothing until the next view update.</summary>
+    private void DrawFailed(Exception e)
+    {
+        if (++_drawFaults >= 3) _view = MeterView.Empty;
+        if (Interlocked.Exchange(ref _drawFaultSaid, 1) == 0)
+            _warn($"the panel could not be drawn (guarded, said once; after three failed frames in a row it draws nothing until the next update): {e.GetType().Name}: {e.Message}");
     }
 
     // ---- drawing (shared) ----

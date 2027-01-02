@@ -9,10 +9,16 @@ Not yet tested in game.
   new world. The running fight is cleared at the same time; the session stays.
 - If the damage-calculation hook (ability names, the Target page's observed weaknesses) ever fails, the log now says
   so once. Before, it failed silently.
+- Two saves in the same second no longer overwrite each other: the second one is named `session-...-2`.
+- A panel frame that can't be drawn is now said once in the log. Before, it failed silently (after three in a row the
+  panel still draws nothing until the next update, as before).
 - Tests: they now fail on any warning the mod logs, not only on errors (every guarded failure logs a warning). New
-  tests cover real healing, the damage-calculation handler (fed a hit in Kiln's native layout), a joined client's
-  floating numbers, and a new hosted or joined world. 50 core + 17 Kiln tests. Kiln.TestKit has no fake of the game
-  UI, so the panel and keys are still tested in the game only.
+  tests cover real healing, natural regeneration left out (the same heal counted as a potion), the
+  damage-calculation handler (fed a hit in Kiln's native layout) and one it can't read, a joined client's floating
+  numbers, a floating number with no attacker while hosting, a new hosted or joined world, two saves in the same
+  second and a panel frame that can't be drawn. 50 core + 21 Kiln tests. Kiln.TestKit has no fake of the game UI, so
+  the panel and keys are still tested in the game only, and the draw-failure test feeds the panel's failure path
+  directly.
 - `pack.ps1` runs the tests against the Release build, with the same version, and refuses to pack if the DLL the
   tests loaded is not the one going into the zip (before, the tests ran against a Debug build).
 - The build asks Git nothing: the DLL's version string is plain `1.0.2`, and the debug file no longer carries the Git
@@ -20,10 +26,6 @@ Not yet tested in game.
   copy with no `.git`, in another folder, built the released DLL byte for byte). `.gitattributes` pins each C#
   file's line endings, so a clone or a GitHub download builds the released DLL byte for byte too.
 - A test runs `/ldm` as a guest (refused: reset, hide, export) and as a player whose group may kick and ban (runs).
-- Added after the 1.0.2 zip was built, with no change to any file in it: a test that a damage calculation that
-  cannot be read is said once in the log, and the hosting test now also sends a floating number with no attacker
-  (not counted as yours). 50 core + 18 Kiln tests. Regeneration not counted as healing is still tested in the game
-  only (Kiln.TestKit posts no heal cause).
 
 ## 1.0.1 (2026-12-31)
 

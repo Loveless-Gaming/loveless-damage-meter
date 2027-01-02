@@ -326,19 +326,23 @@ public sealed class LovelessDamageMeterMod : Mod
     // ---- export (the mod's data folder; never the world save) ----
 
     private volatile string? _lastExport;
+    internal Func<DateTimeOffset> ExportClock = static () => DateTimeOffset.Now;   // a test pins it to one second
 
     private string? Export(bool quiet = false)
     {
         try
         {
             var fmt = _cfg?.Value.Export.Format ?? ExportFormat.Json;
-            var when = DateTimeOffset.Now;
+            var when = ExportClock();
             var (json, csv) = _model.Read(_clock.Now, s =>
                 (fmt is ExportFormat.Json or ExportFormat.Both ? SessionExport.Json(s, when) : null,
                  fmt is ExportFormat.Csv or ExportFormat.Both ? SessionExport.Csv(s) : null));
             var dir = Path.Combine(Context.DataDirectory, "exports");
             Directory.CreateDirectory(dir);
-            var stem = Path.Combine(dir, $"session-{when:yyyy-MM-dd_HH-mm-ss}");
+            // a second save in the same second gets -2, -3 ...: one free name for the .json and the .csv together
+            var named = Path.Combine(dir, $"session-{when:yyyy-MM-dd_HH-mm-ss}");
+            var stem = named;
+            for (var n = 2; File.Exists(stem + ".json") || File.Exists(stem + ".csv"); n++) stem = $"{named}-{n}";
             string? first = null;
             if (json != null) File.WriteAllText(first = stem + ".json", json);
             if (csv != null) File.WriteAllText(stem + ".csv", csv);
