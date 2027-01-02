@@ -1,0 +1,12 @@
+# Line endings of the C# sources are pinned, so every clone (Windows or not, any core.autocrlf) gets the bytes the
+# release was built from. The compiler's debug data holds a checksum of each source file, and the DLL carries the id
+# of that debug data, so a CRLF copy and an LF copy of the same code build DLLs with different hashes.
+# Keep a file's ending when you edit it; a new .cs file is LF.
+*.cs text eol=lf
+src/Core/MeterModel.cs text eol=crlf
+src/Core/ViewBuilder.cs text eol=crlf
+src/Mod/CombatFeed.cs text eol=crlf
+src/Mod/LovelessDamageMeterMod.cs text eol=crlf
+tests/LovelessDamageMeter.Tests/CoreTests.cs text eol=crlf
+*.png binary
+*.gif binary

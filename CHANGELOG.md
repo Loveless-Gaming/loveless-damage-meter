@@ -17,8 +17,8 @@ Not yet tested in game.
   tests loaded is not the one going into the zip (before, the tests ran against a Debug build).
 - The build asks Git nothing: the DLL's version string is plain `1.0.2`, and the debug file no longer carries the Git
   commit, whose id the DLL referenced. The same source files now build the same DLL (checked: a `git archive`
-  copy with no `.git`, in another folder, built the released DLL byte for byte). A copy whose line endings differ
-  (a GitHub download has LF) builds the same code with different build ids.
+  copy with no `.git`, in another folder, built the released DLL byte for byte). `.gitattributes` pins each C#
+  file's line endings, so a clone or a GitHub download builds the released DLL byte for byte too.
 - A test runs `/ldm` as a guest (refused: reset, hide, export) and as a player whose group may kick and ban (runs).
 - Added after the 1.0.2 zip was built, with no change to any file in it: a test that a damage calculation that
   cannot be read is said once in the log, and the hosting test now also sends a floating number with no attacker
