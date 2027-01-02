@@ -96,6 +96,7 @@ internal sealed class CombatFeed
                 // a new hosted world: entity ids start over, so the running fight and per-entity caches go
                 _serverSession = session;
                 _model.ResetFight();
+                _model.ForgetWorldNames();
                 _stash.Clear();
                 _obsTarget = 0;
                 _obsMask = 0;

@@ -61,6 +61,18 @@ public sealed class MeterModel
         lock (_lock) _targetNames[target] = name;
     }
 
+    /// <summary>A new world: entity ids start over, so the names of players, summons and creatures by id go too
+    /// (ability names are kept).</summary>
+    public void ForgetWorldNames()
+    {
+        lock (_lock)
+        {
+            _sourceNames.Clear();
+            _targetNames.Clear();
+            Bump();
+        }
+    }
+
     public bool HasSourceName(ulong source)
     {
         lock (_lock) return _sourceNames.ContainsKey(source);

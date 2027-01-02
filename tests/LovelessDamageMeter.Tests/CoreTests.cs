@@ -181,6 +181,25 @@ public sealed class FightTests
     }
 
     [Fact]
+    public void A_new_world_forgets_names_by_entity_id()
+    {
+        var m = new MeterModel();
+        m.Name(Me, "Ranger");
+        m.NameTarget(Wolf, "Wolf");
+        m.NameAbility(11, "Fireball");
+        m.ForgetWorldNames();
+        Assert.False(m.HasSourceName(Me));
+        Assert.False(m.HasTargetName(Wolf));
+        Assert.True(m.HasAbilityName(11));
+        m.Read(0, s =>
+        {
+            Assert.Equal("Creature", s.TargetName(Wolf));
+            Assert.Equal("Player", s.SourceName(Me));
+            return 0;
+        });
+    }
+
+    [Fact]
     public void Taken_counts_per_player_and_by_type()
     {
         var m = new MeterModel();

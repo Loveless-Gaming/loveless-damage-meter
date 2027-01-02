@@ -105,7 +105,7 @@ Under the form: **Reset position**, **Clear fight**, **Clear session**, **Save s
 
 ## Commands
 
-While you host a world, in chat or Kiln's console: `/ldm reset-position | reset-fight | reset-session | export | show | hide`.
+While you host a world, in chat or Kiln's console: `/ldm reset-position | reset-fight | reset-session | export | show | hide`. It needs admin rights (Kiln's rule: the console, or a player whose group may kick and ban), so guests can't use it.
 `export` replies with the path of the saved file.
 
 ## Single player, hosting, joining

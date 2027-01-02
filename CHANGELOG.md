@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 (2026-12-31)
+
+- The `/ldm` chat command needs admin rights now (by Kiln's rule: the console, or a player whose group may kick and
+  ban), so a guest in a hosted world can no longer hide, reset or export the meter on the host's PC. Not yet tried
+  in a hosted world.
+- Joining another world forgets the old world's player and creature names, so recycled entity ids no longer show
+  old names. Session rows from the old world then show "Player" or "Creature" until the session is cleared.
+- The zip carries the GPL licence text (1.0.0's zip still had the older Free-Use file; the GPL applies to it too).
+
 ## 1.0.0 (2026-12-15)
 
 First release. Open source under the GNU GPL 3.0 since 2026-12-28.

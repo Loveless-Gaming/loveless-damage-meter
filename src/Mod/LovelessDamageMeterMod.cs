@@ -314,7 +314,7 @@ public sealed class LovelessDamageMeterMod : Mod
                     case "hide": _show = false; _dirty = true; c.Reply("hidden"); break;
                     default: c.Reply("ldm reset-position | reset-fight | reset-session | export | show | hide"); break;
                 }
-            }, CommandPermission.Everyone, "<reset-position|reset-fight|reset-session|export|show|hide>", "Loveless Damage Meter"));
+            }, CommandPermission.Admin, "<reset-position|reset-fight|reset-session|export|show|hide>", "Loveless Damage Meter"));
         }
         catch (Exception e)
         {
